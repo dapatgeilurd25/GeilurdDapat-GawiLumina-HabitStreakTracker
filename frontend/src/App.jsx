@@ -1,84 +1,122 @@
-import { useEffect, useState } from 'react'
-import { api } from './api.js'
+import { useEffect, useState } from 'react';
+import './App.css';
+import { api } from './api';
+import { Icon } from './components/icons';
+import { Avatar, Toasts } from './components/ui';
+import Login from './components/Login';
+import Habits from './components/Habits';
+import Checkins from './components/Checkins';
+import Reminders from './components/Reminders';
+import Users from './components/Users';
+import Templates from './components/Templates';
 
-// Example feature: Notes (Create, Read, Update, Delete).
-// Replace this with your own system, but keep the pattern:
-// React component -> api.js -> /api/<file>.php -> MySQL
+// [key, label, icon, component]
+const PAGES = {
+  user: [
+    ['habits', 'Habits', 'bulb', Habits],
+    ['checkins', 'Check-ins', 'calendar', Checkins],
+    ['reminders', 'Reminders', 'bell', Reminders],
+  ],
+  admin: [
+    ['users', 'Users', 'users', Users],
+    ['templates', 'Templates', 'list', Templates],
+  ],
+};
 
-const isStaging = window.location.hostname.includes('-dev.')
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="logo">
+        <Icon name="bulb" size={20} />
+      </span>
+      <span className="wordmark">GawiLumina</span>
+    </div>
+  );
+}
 
 export default function App() {
-  const [notes, setNotes] = useState([])
-  const [title, setTitle] = useState('')
-  const [editing, setEditing] = useState(null)   // { id, title }
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(null);
+  const [ready, setReady] = useState(false);
+  const [page, setPage] = useState('');
 
-  async function load() {
+  const start = (u) => {
+    setUser(u);
+    setPage(PAGES[u.role][0][0]);
+  };
+
+  // Is there already a session? (page refresh)
+  useEffect(() => {
+    api('auth.php')
+      .then((d) => start(d.user))
+      .catch(() => {})
+      .finally(() => setReady(true));
+  }, []);
+
+  // Any 401 from the API sends the person back to the login page.
+  useEffect(() => {
+    const out = () => setUser(null);
+    window.addEventListener('unauthorized', out);
+    return () => window.removeEventListener('unauthorized', out);
+  }, []);
+
+  async function logout() {
     try {
-      setError('')
-      setNotes(await api.get('notes.php'))
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
+      await api('auth.php', { method: 'DELETE' });
+    } catch {
+      /* ignore */
     }
+    setUser(null);
   }
-  useEffect(() => { load() }, [])
 
-  async function add(e) {
-    e.preventDefault()
-    if (!title.trim()) return
-    try { await api.post('notes.php', { title }); setTitle(''); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function save(e) {
-    e.preventDefault()
-    try { await api.put(`notes.php?id=${editing.id}`, { title: editing.title }); setEditing(null); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this note?')) return
-    try { await api.del(`notes.php?id=${id}`); load() }
-    catch (e) { setError(e.message) }
-  }
+  if (!ready) return <p className="center muted">Loading…</p>;
+  if (!user)
+    return (
+      <>
+        <Login onLogin={start} />
+        <Toasts />
+      </>
+    );
+
+  const pages = PAGES[user.role];
+  const Current = (pages.find((p) => p[0] === page) || pages[0])[3];
 
   return (
-    <main className="wrap">
-      {isStaging && <div className="staging">STAGING: this is your dev branch, not the released version</div>}
-      <h1>IT304 Project Template</h1>
-      <p className="muted">React frontend → PHP API → MySQL. Replace this page with your own system.</p>
-
-      <form onSubmit={add} className="row">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New note…" maxLength={200} />
-        <button>Add</button>
-      </form>
-
-      {error && <p className="error">⚠ {error}</p>}
-      {loading ? <p className="muted">Loading…</p> : (
-        <ul className="list">
-          {notes.map((n) => (
-            <li key={n.id}>
-              {editing?.id === n.id ? (
-                <form onSubmit={save} className="row">
-                  <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} autoFocus />
-                  <button>Save</button>
-                  <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancel</button>
-                </form>
-              ) : (
-                <>
-                  <span>{n.title}</span>
-                  <span className="actions">
-                    <button className="ghost" onClick={() => setEditing({ id: n.id, title: n.title })}>Edit</button>
-                    <button className="ghost danger" onClick={() => remove(n.id)}>Delete</button>
-                  </span>
-                </>
-              )}
-            </li>
+    <>
+      <header className="topbar">
+        <Brand />
+        <nav className="tabs" aria-label="Main">
+          {pages.map(([key, label, icon]) => (
+            <button key={key} className={'tab' + (page === key ? ' active' : '')} aria-current={page === key ? 'page' : undefined} onClick={() => setPage(key)}>
+              <Icon name={icon} size={18} />
+              {label}
+            </button>
           ))}
-          {notes.length === 0 && <li className="muted">No notes yet.</li>}
-        </ul>
-      )}
-    </main>
-  )
+        </nav>
+        <div className="me">
+          <Avatar name={user.name} />
+          <div className="me-text">
+            <b>{user.name}</b>
+            <small>{user.role}</small>
+          </div>
+          <button className="icon-btn" onClick={logout} aria-label="Log out" title="Log out">
+            <Icon name="logout" size={18} />
+          </button>
+        </div>
+      </header>
+
+      <main className="main">
+        <Current user={user} />
+      </main>
+
+      <nav className="tabbar" aria-label="Main">
+        {pages.map(([key, label, icon]) => (
+          <button key={key} className={page === key ? 'active' : ''} aria-current={page === key ? 'page' : undefined} onClick={() => setPage(key)}>
+            <Icon name={icon} size={22} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+      <Toasts />
+    </>
+  );
 }

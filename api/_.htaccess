@@ -1,4 +1,0 @@
-# Block direct web access to helper files (names starting with _)
-<FilesMatch "^_">
-    Require all denied
-</FilesMatch>

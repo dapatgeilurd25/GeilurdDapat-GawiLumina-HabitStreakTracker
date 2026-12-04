@@ -173,6 +173,7 @@ function streaks_for(array $habitIds): array
             'total_checkins'     => 0,
             'checkins_this_week' => 0,
             'checked_in_today'   => false,
+            'week'               => array_fill(0, 7, false), // Mon..Sun of this week
         ];
     }
     if (!$habitIds) {
@@ -194,12 +195,22 @@ function streaks_for(array $habitIds): array
     $today     = today();
     foreach ($byHabit as $hid => $dates) {
         $s = calc_streaks($dates);
+        $week = array_fill(0, 7, false);
+        foreach ($dates as $d) {
+            if ($d >= $weekStart) {
+                $i = (new DateTime($weekStart))->diff(new DateTime($d))->days;
+                if ($i >= 0 && $i < 7) {
+                    $week[$i] = true;
+                }
+            }
+        }
         $out[$hid] = [
             'current_streak'     => $s['current'],
             'longest_streak'     => $s['longest'],
             'total_checkins'     => count($dates),
             'checkins_this_week' => count(array_filter($dates, fn($d) => $d >= $weekStart)),
             'checked_in_today'   => in_array($today, $dates, true),
+            'week'               => $week,
         ];
     }
     return $out;
