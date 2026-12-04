@@ -1,23 +1,3 @@
--- =====================================================================
--- GawiLumina: Habit Streak Tracker
--- Developer: Geilurd Dapat (BSIT-3B)
--- database.sql: creates the database, all tables, and SAMPLE data only.
--- Safe to import more than once (tables are dropped and rebuilt).
---
--- Sample logins (sample data only, never use these on a real account):
---   admin@gawilumina.test   /  Admin@12345   (role: admin)
---   maria@gawilumina.test   /  User@12345    (role: user)
---   juan@gawilumina.test    /  User@12345    (role: user)
--- Passwords are stored as bcrypt hashes (made for PHP password_verify).
---
--- Put the SAME database name in your api/ config file.
--- =====================================================================
-
-CREATE DATABASE IF NOT EXISTS geilurd_gawilumina
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-USE geilurd_gawilumina;
-
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS reminders;
 DROP TABLE IF EXISTS checkins;
