@@ -59,7 +59,7 @@ function read_json(): array
 // Never show database details to the client.
 set_exception_handler(function (Throwable $e) {
     error_log($e->getMessage());
-    json_error(500, 'Server error. Please try again.');
+    json_error(500, APP_DEBUG ? 'Server error: ' . $e->getMessage() : 'Server error. Please try again.');
 });
 
 // ---- Database (PDO + prepared statements only) ----
@@ -68,7 +68,7 @@ function db(): PDO
     static $pdo = null;
     if ($pdo === null) {
         $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+            'mysql:host=' . DB_HOST . (DB_PORT !== '' ? ';port=' . DB_PORT : '') . ';dbname=' . DB_NAME . ';charset=utf8mb4',
             DB_USER,
             DB_PASS,
             [
