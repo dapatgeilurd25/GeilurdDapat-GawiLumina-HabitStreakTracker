@@ -1,3 +1,23 @@
+-- =====================================================================
+-- GawiLumina: Habit Streak Tracker
+-- Developer: Geilurd Dapat (BSIT-3B)
+-- database.sql: creates all tables and SAMPLE data only.
+-- Safe to import more than once (tables are dropped and rebuilt).
+--
+-- Sample logins (sample data only, never use these on a real account):
+--   admin@gawilumina.test   /  Admin@12345   (role: admin)
+--   maria@gawilumina.test   /  User@12345    (role: user)
+--   juan@gawilumina.test    /  User@12345    (role: user)
+-- Passwords are stored as bcrypt hashes (made for PHP password_verify).
+--
+-- This file does NOT create or select a database. Import it INTO an existing,
+-- empty database:
+--   * Local (XAMPP): in phpMyAdmin create a database named geilurd_gawilumina,
+--     click it, then Import this file.
+--   * Staging / live: import it into the database the host gave you.
+-- The api/ config reads the database name, user and password for you.
+-- =====================================================================
+
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS reminders;
 DROP TABLE IF EXISTS checkins;
@@ -19,7 +39,7 @@ CREATE TABLE users (
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_email (email)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- 2. habits (CRUD resource #1)
@@ -42,7 +62,7 @@ CREATE TABLE habits (
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT chk_habits_target
     CHECK (target_days_per_week BETWEEN 1 AND 7)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- 3. checkins (CRUD resource #2)
@@ -63,7 +83,7 @@ CREATE TABLE checkins (
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT fk_checkins_habit_owner
     FOREIGN KEY (habit_id, user_id) REFERENCES habits (id, user_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- 4. reminders (CRUD resource #3)
@@ -84,7 +104,7 @@ CREATE TABLE reminders (
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT fk_reminders_habit_owner
     FOREIGN KEY (habit_id, user_id) REFERENCES habits (id, user_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- 5. habit_templates (admin-managed suggestions)
@@ -102,7 +122,7 @@ CREATE TABLE habit_templates (
     FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT chk_templates_target
     CHECK (suggested_target_days BETWEEN 1 AND 7)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================================
 -- SAMPLE DATA (all of this PASSES the rules)
